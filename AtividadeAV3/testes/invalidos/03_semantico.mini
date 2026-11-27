@@ -1,0 +1,21 @@
+// Inválido 3: erros semânticos (declaração, escopo e tipos)
+int x = 10;
+bool ok = verdadeiro;
+int x = 5;                        // 'x' já declarado neste escopo
+y = x + 1;                        // 'y' não declarada
+se (x > 0) {
+    int dentro = x * 2;
+}
+escreva(dentro);                  // 'dentro' só existe dentro do bloco do se
+int a = ok;                       // bool atribuído a int
+ok = x + 1;                       // int atribuído a bool
+enquanto (x) { x = x - 1; }       // condição int
+bool b = x && ok;                 // '&&' com int
+int c = -ok;                      // '-' com bool
+bool d = x == ok;                 // '==' entre int e bool
+int e = soma(x);                  // falta um argumento
+int f = mult(ok, 2);              // argumento bool onde se espera int
+int g = raiz(x);                  // função não declarada
+int h = x(2);                     // 'x' não é função
+int k = soma;                     // função usada como valor
+int soma = 1;                     // 'soma' já é uma função pré-definida

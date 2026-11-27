@@ -1,0 +1,97 @@
+==============================================================================
+ Arquivo: testes\validos\02_escopos_chamadas.mini
+==============================================================================
+
+--- Código-fonte -------------------------------------------------------------
+  1 | // Válido 2: escopos aninhados e as chamadas de função da AV2
+  2 | int x = 2;
+  3 | int y = 3;
+  4 | int z = 4;
+  5 | int r = soma(x, mult(y, z));      // a cadeia soma(x, mult(y,z)) da AV2, agora com tipos
+  6 | 
+  7 | se (par(r)) {
+  8 |     int x = r / 2;                // outro x: esconde o x global dentro deste bloco
+  9 |     enquanto (x > 0) {
+ 10 |         int passo = 1;
+ 11 |         x = x - passo;
+ 12 |     }
+ 13 |     escreva(x);
+ 14 | } senao {
+ 15 |     bool impar = verdadeiro;
+ 16 |     escreva(impar);
+ 17 | }
+ 18 | 
+ 19 | escreva(soma(mult(x, 10), soma(y, z)));
+
+--- Árvore sintática (com o tipo de cada expressão) --------------------------
+Programa
+├── DeclVar x : int  [2:5]
+│   └── Lit 2 : int
+├── DeclVar y : int  [3:5]
+│   └── Lit 3 : int
+├── DeclVar z : int  [4:5]
+│   └── Lit 4 : int
+├── DeclVar r : int  [5:5]
+│   └── Chamada soma : int
+│       ├── Var x : int
+│       └── Chamada mult : int
+│           ├── Var y : int
+│           └── Var z : int
+├── Se  [7:1]
+│   ├── Condição
+│   │   └── Chamada par : bool
+│   │       └── Var r : int
+│   ├── Então
+│   │   └── Bloco  [7:13]
+│   │       ├── DeclVar x : int  [8:9]
+│   │       │   └── Op / : int
+│   │       │       ├── Var r : int
+│   │       │       └── Lit 2 : int
+│   │       ├── Enquanto  [9:5]
+│   │       │   ├── Condição
+│   │       │   │   └── Op > : bool
+│   │       │   │       ├── Var x : int
+│   │       │   │       └── Lit 0 : int
+│   │       │   └── Bloco  [9:22]
+│   │       │       ├── DeclVar passo : int  [10:13]
+│   │       │       │   └── Lit 1 : int
+│   │       │       └── Atribuição x =  [11:9]
+│   │       │           └── Op - : int
+│   │       │               ├── Var x : int
+│   │       │               └── Var passo : int
+│   │       └── Escreva  [13:5]
+│   │           └── Var x : int
+│   └── Senão
+│       └── Bloco  [14:9]
+│           ├── DeclVar impar : bool  [15:10]
+│           │   └── Lit verdadeiro : bool
+│           └── Escreva  [16:5]
+│               └── Var impar : bool
+└── Escreva  [19:1]
+    └── Chamada soma : int
+        ├── Chamada mult : int
+        │   ├── Var x : int
+        │   └── Lit 10 : int
+        └── Chamada soma : int
+            ├── Var y : int
+            └── Var z : int
+
+--- Tabela de símbolos -------------------------------------------------------
+#  | Nome  | Categoria | Tipo              | Escopo             | Nível | Declaração
+---+-------+-----------+-------------------+--------------------+-------+-------------
+1  | soma  | função    | (int, int) -> int | global             | 0     | pré-definida
+2  | mult  | função    | (int, int) -> int | global             | 0     | pré-definida
+3  | par   | função    | (int) -> bool     | global             | 0     | pré-definida
+4  | x     | variável  | int               | global             | 0     | 2:5
+5  | y     | variável  | int               | global             | 0     | 3:5
+6  | z     | variável  | int               | global             | 0     | 4:5
+7  | r     | variável  | int               | global             | 0     | 5:5
+8  | x     | variável  | int               | se (linha 7)       | 1     | 8:9
+9  | passo | variável  | int               | enquanto (linha 9) | 2     | 10:13
+10 | impar | variável  | bool              | senao (linha 14)   | 1     | 15:10
+
+--- Erros --------------------------------------------------------------------
+Nenhum erro.
+
+Resultado: PROGRAMA ACEITO  (léxicos: 0 | sintáticos: 0 | semânticos: 0)
+

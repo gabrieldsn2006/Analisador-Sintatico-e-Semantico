@@ -1,0 +1,133 @@
+==============================================================================
+ Arquivo: testes\invalidos\03_semantico.mini
+==============================================================================
+
+--- Código-fonte -------------------------------------------------------------
+  1 | // Inválido 3: erros semânticos (declaração, escopo e tipos)
+  2 | int x = 10;
+  3 | bool ok = verdadeiro;
+  4 | int x = 5;                        // 'x' já declarado neste escopo
+  5 | y = x + 1;                        // 'y' não declarada
+  6 | se (x > 0) {
+  7 |     int dentro = x * 2;
+  8 | }
+  9 | escreva(dentro);                  // 'dentro' só existe dentro do bloco do se
+ 10 | int a = ok;                       // bool atribuído a int
+ 11 | ok = x + 1;                       // int atribuído a bool
+ 12 | enquanto (x) { x = x - 1; }       // condição int
+ 13 | bool b = x && ok;                 // '&&' com int
+ 14 | int c = -ok;                      // '-' com bool
+ 15 | bool d = x == ok;                 // '==' entre int e bool
+ 16 | int e = soma(x);                  // falta um argumento
+ 17 | int f = mult(ok, 2);              // argumento bool onde se espera int
+ 18 | int g = raiz(x);                  // função não declarada
+ 19 | int h = x(2);                     // 'x' não é função
+ 20 | int k = soma;                     // função usada como valor
+ 21 | int soma = 1;                     // 'soma' já é uma função pré-definida
+
+--- Árvore sintática (com o tipo de cada expressão) --------------------------
+Programa
+├── DeclVar x : int  [2:5]
+│   └── Lit 10 : int
+├── DeclVar ok : bool  [3:6]
+│   └── Lit verdadeiro : bool
+├── DeclVar x : int  [4:5]
+│   └── Lit 5 : int
+├── Atribuição y =  [5:1]
+│   └── Op + : int
+│       ├── Var x : int
+│       └── Lit 1 : int
+├── Se  [6:1]
+│   ├── Condição
+│   │   └── Op > : bool
+│   │       ├── Var x : int
+│   │       └── Lit 0 : int
+│   └── Então
+│       └── Bloco  [6:12]
+│           └── DeclVar dentro : int  [7:9]
+│               └── Op * : int
+│                   ├── Var x : int
+│                   └── Lit 2 : int
+├── Escreva  [9:1]
+│   └── Var dentro : <erro>
+├── DeclVar a : int  [10:5]
+│   └── Var ok : bool
+├── Atribuição ok =  [11:1]
+│   └── Op + : int
+│       ├── Var x : int
+│       └── Lit 1 : int
+├── Enquanto  [12:1]
+│   ├── Condição
+│   │   └── Var x : int
+│   └── Bloco  [12:14]
+│       └── Atribuição x =  [12:16]
+│           └── Op - : int
+│               ├── Var x : int
+│               └── Lit 1 : int
+├── DeclVar b : bool  [13:6]
+│   └── Op && : bool
+│       ├── Var x : int
+│       └── Var ok : bool
+├── DeclVar c : int  [14:5]
+│   └── Op - (unário) : int
+│       └── Var ok : bool
+├── DeclVar d : bool  [15:6]
+│   └── Op == : bool
+│       ├── Var x : int
+│       └── Var ok : bool
+├── DeclVar e : int  [16:5]
+│   └── Chamada soma : int
+│       └── Var x : int
+├── DeclVar f : int  [17:5]
+│   └── Chamada mult : int
+│       ├── Var ok : bool
+│       └── Lit 2 : int
+├── DeclVar g : int  [18:5]
+│   └── Chamada raiz : <erro>
+│       └── Var x : int
+├── DeclVar h : int  [19:5]
+│   └── Chamada x : <erro>
+│       └── Lit 2 : int
+├── DeclVar k : int  [20:5]
+│   └── Var soma : <erro>
+└── DeclVar soma : int  [21:5]
+    └── Lit 1 : int
+
+--- Tabela de símbolos -------------------------------------------------------
+#  | Nome   | Categoria | Tipo              | Escopo       | Nível | Declaração
+---+--------+-----------+-------------------+--------------+-------+-------------
+1  | soma   | função    | (int, int) -> int | global       | 0     | pré-definida
+2  | mult   | função    | (int, int) -> int | global       | 0     | pré-definida
+3  | par    | função    | (int) -> bool     | global       | 0     | pré-definida
+4  | x      | variável  | int               | global       | 0     | 2:5
+5  | ok     | variável  | bool              | global       | 0     | 3:6
+6  | a      | variável  | int               | global       | 0     | 10:5
+7  | b      | variável  | bool              | global       | 0     | 13:6
+8  | c      | variável  | int               | global       | 0     | 14:5
+9  | d      | variável  | bool              | global       | 0     | 15:6
+10 | e      | variável  | int               | global       | 0     | 16:5
+11 | f      | variável  | int               | global       | 0     | 17:5
+12 | g      | variável  | int               | global       | 0     | 18:5
+13 | h      | variável  | int               | global       | 0     | 19:5
+14 | k      | variável  | int               | global       | 0     | 20:5
+15 | dentro | variável  | int               | se (linha 6) | 1     | 7:9
+
+--- Erros --------------------------------------------------------------------
+[linha 4, coluna 5] erro semântico: 'x' já foi declarado neste escopo (linha 2)
+[linha 5, coluna 1] erro semântico: variável 'y' não declarada
+[linha 9, coluna 9] erro semântico: variável 'dentro' não declarada
+[linha 10, coluna 5] erro semântico: não é possível atribuir bool a 'a', que é int
+[linha 11, coluna 1] erro semântico: não é possível atribuir int a 'ok', que é bool
+[linha 12, coluna 11] erro semântico: a condição do 'enquanto' deve ser bool, mas é int
+[linha 13, coluna 12] erro semântico: operador '&&' exige operandos bool, mas recebeu int e bool
+[linha 14, coluna 9] erro semântico: operador '-' exige int, mas recebeu bool
+[linha 15, coluna 12] erro semântico: operador '==' compara tipos diferentes: int e bool
+[linha 16, coluna 9] erro semântico: 'soma' espera 2 argumento(s), mas recebeu 1
+[linha 17, coluna 14] erro semântico: argumento 1 de 'mult' deve ser int, mas é bool
+[linha 18, coluna 9] erro semântico: função 'raiz' não declarada
+[linha 19, coluna 9] erro semântico: 'x' é uma variável, não uma função
+[linha 20, coluna 9] erro semântico: 'soma' é uma função e não pode ser usada como valor
+[linha 21, coluna 5] erro semântico: 'soma' já foi declarado neste escopo (função pré-definida)
+
+Resultado: PROGRAMA REJEITADO  (léxicos: 0 | sintáticos: 0 | semânticos: 15)
+

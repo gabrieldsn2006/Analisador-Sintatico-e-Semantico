@@ -1,0 +1,6 @@
+// Inválido 1: erros léxicos. O caractere inválido é descartado e a análise continua.
+int preco = 10$;
+int total# = preco * 2;
+int grande = 99999999999;         // não cabe em int
+se (total > preco) { escreva(total); } @
+escreva(grande);

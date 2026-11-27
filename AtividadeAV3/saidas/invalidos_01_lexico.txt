@@ -1,0 +1,52 @@
+==============================================================================
+ Arquivo: testes\invalidos\01_lexico.mini
+==============================================================================
+
+--- Código-fonte -------------------------------------------------------------
+  1 | // Inválido 1: erros léxicos. O caractere inválido é descartado e a análise continua.
+  2 | int preco = 10$;
+  3 | int total# = preco * 2;
+  4 | int grande = 99999999999;         // não cabe em int
+  5 | se (total > preco) { escreva(total); } @
+  6 | escreva(grande);
+
+--- Árvore sintática (com o tipo de cada expressão) --------------------------
+Programa
+├── DeclVar preco : int  [2:5]
+│   └── Lit 10 : int
+├── DeclVar total : int  [3:5]
+│   └── Op * : int
+│       ├── Var preco : int
+│       └── Lit 2 : int
+├── DeclVar grande : int  [4:5]
+│   └── Lit 0 : int
+├── Se  [5:1]
+│   ├── Condição
+│   │   └── Op > : bool
+│   │       ├── Var total : int
+│   │       └── Var preco : int
+│   └── Então
+│       └── Bloco  [5:20]
+│           └── Escreva  [5:22]
+│               └── Var total : int
+└── Escreva  [6:1]
+    └── Var grande : int
+
+--- Tabela de símbolos -------------------------------------------------------
+# | Nome   | Categoria | Tipo              | Escopo | Nível | Declaração
+--+--------+-----------+-------------------+--------+-------+-------------
+1 | soma   | função    | (int, int) -> int | global | 0     | pré-definida
+2 | mult   | função    | (int, int) -> int | global | 0     | pré-definida
+3 | par    | função    | (int) -> bool     | global | 0     | pré-definida
+4 | preco  | variável  | int               | global | 0     | 2:5
+5 | total  | variável  | int               | global | 0     | 3:5
+6 | grande | variável  | int               | global | 0     | 4:5
+
+--- Erros --------------------------------------------------------------------
+[linha 2, coluna 15] erro léxico: caractere inválido '$'
+[linha 3, coluna 10] erro léxico: caractere inválido '#'
+[linha 4, coluna 14] erro léxico: número fora do intervalo de int: 99999999999
+[linha 5, coluna 40] erro léxico: caractere inválido '@'
+
+Resultado: PROGRAMA REJEITADO  (léxicos: 4 | sintáticos: 0 | semânticos: 0)
+

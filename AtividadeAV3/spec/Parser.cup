@@ -1,0 +1,143 @@
+/*
+ * Analisador sintático da linguagem Mini (AV3), especificação para o CUP.
+ *
+ * O CUP gera a partir deste arquivo um parser LALR(1) (classe Parser), que é um
+ * autômato com pilha, como o da AV2; só que agora a tabela de transições é gerada
+ * a partir da gramática, em vez de escrita à mão.
+ * Cada ação {: ... :} roda quando a produção é reduzida e monta um nó da árvore
+ * sintática (tradução dirigida pela sintaxe).
+ * A gramática de expressões é ambígua; as declarações "precedence" resolvem a
+ * ambiguidade, e o build usa -expect 0 para garantir que não sobrou conflito.
+ */
+package analisador;
+
+import java.util.ArrayList;
+import java.util.List;
+import java_cup.runtime.Symbol;
+import analisador.ast.Tipo;
+import analisador.ast.No;
+import analisador.ast.No.*;
+
+parser code {:
+    private Diagnosticos diag = new Diagnosticos();
+
+    public Parser(Lexer lexer, Diagnosticos diag) {
+        super(lexer, new java_cup.runtime.DefaultSymbolFactory());
+        this.diag = diag;
+    }
+
+    /** Chamado pelo CUP no primeiro token que não cabe na gramática. */
+    @Override
+    public void syntax_error(Symbol tk) {
+        String msg = tk.sym == Sym.EOF ? "fim de arquivo inesperado"
+                                       : "símbolo inesperado '" + tk.value + "'";
+        diag.erro(Diagnosticos.Fase.SINTATICO, tk.left, tk.right, msg);
+    }
+
+    /** A recuperação falhou (ex.: falta '}' no fim do arquivo). O erro já foi
+        reportado em syntax_error; a análise simplesmente termina. */
+    @Override
+    public void unrecovered_syntax_error(Symbol tk) { }
+:};
+
+/* ---------------- Terminais (tokens que vêm do JFlex) ---------------- */
+terminal            INT, BOOL, SE, SENAO, ENQUANTO, ESCREVA, VERDADEIRO, FALSO;
+terminal String     ID;
+terminal Integer    NUM;
+terminal            MAIS, MENOS, VEZES, DIVIDE;
+terminal            IGUAL, DIFERENTE, MENOR, MENOR_IGUAL, MAIOR, MAIOR_IGUAL;
+terminal            E, OU, NAO, ATRIB;
+terminal            APAR, FPAR, VIRGULA, ACHAVE, FCHAVE, PV;
+terminal            MENOS_UNARIO;   /* não vem do lexer: só dá precedência ao '-' unário */
+
+/* ---------------- Não terminais (tipo = o que a ação devolve) ---------------- */
+non terminal Programa       programa;
+non terminal List<No>       lista_cmds;
+non terminal No             comando;
+non terminal Bloco          bloco;
+non terminal Tipo           tipo;
+non terminal Expr           expr;
+non terminal Chamada        chamada;
+non terminal List<Expr>     args, lista_args;
+
+/* ---------------- Precedência: da menor para a maior ---------------- */
+precedence left     OU;
+precedence left     E;
+precedence nonassoc IGUAL, DIFERENTE, MENOR, MENOR_IGUAL, MAIOR, MAIOR_IGUAL;
+precedence left     MAIS, MENOS;
+precedence left     VEZES, DIVIDE;
+precedence right    NAO, MENOS_UNARIO;
+
+start with programa;
+
+/* ---------------- Programa e comandos ---------------- */
+programa   ::= lista_cmds:l
+               {: RESULT = new Programa(l); :} ;
+
+lista_cmds ::= lista_cmds:l comando:c
+               {: if (c != null) l.add(c); RESULT = l; :}
+             | /* vazio */
+               {: RESULT = new ArrayList<No>(); :} ;
+
+comando    ::= tipo:t ID:n PV
+               {: RESULT = new DeclVar(t, n, null, nleft, nright); :}
+             | tipo:t ID:n ATRIB expr:e PV
+               {: RESULT = new DeclVar(t, n, e, nleft, nright); :}
+             | ID:n ATRIB expr:e PV
+               {: RESULT = new Atribuicao(n, e, nleft, nright); :}
+             | SE:s APAR expr:c FPAR bloco:b
+               {: RESULT = new Se(c, b, null, sleft, sright); :}
+             | SE:s APAR expr:c FPAR bloco:b SENAO bloco:o
+               {: RESULT = new Se(c, b, o, sleft, sright); :}
+             | ENQUANTO:w APAR expr:c FPAR bloco:b
+               {: RESULT = new Enquanto(c, b, wleft, wright); :}
+             | ESCREVA:w APAR expr:e FPAR PV
+               {: RESULT = new Escreva(e, wleft, wright); :}
+             | error PV                         /* recuperação: descarta até ';' */
+               {: RESULT = null; :} ;
+
+bloco      ::= ACHAVE:a lista_cmds:l FCHAVE
+               {: RESULT = new Bloco(l, aleft, aright); :}
+             | ACHAVE:a lista_cmds:l error FCHAVE   /* recuperação: descarta até '}' */
+               {: RESULT = new Bloco(l, aleft, aright); :} ;
+
+tipo       ::= INT    {: RESULT = Tipo.INT;  :}
+             | BOOL   {: RESULT = Tipo.BOOL; :} ;
+
+/* ---------------- Expressões ---------------- */
+expr       ::= expr:a OU:o expr:b           {: RESULT = new Binaria("||", a, b, oleft, oright); :}
+             | expr:a E:o expr:b            {: RESULT = new Binaria("&&", a, b, oleft, oright); :}
+             | expr:a IGUAL:o expr:b        {: RESULT = new Binaria("==", a, b, oleft, oright); :}
+             | expr:a DIFERENTE:o expr:b    {: RESULT = new Binaria("!=", a, b, oleft, oright); :}
+             | expr:a MENOR:o expr:b        {: RESULT = new Binaria("<",  a, b, oleft, oright); :}
+             | expr:a MENOR_IGUAL:o expr:b  {: RESULT = new Binaria("<=", a, b, oleft, oright); :}
+             | expr:a MAIOR:o expr:b        {: RESULT = new Binaria(">",  a, b, oleft, oright); :}
+             | expr:a MAIOR_IGUAL:o expr:b  {: RESULT = new Binaria(">=", a, b, oleft, oright); :}
+             | expr:a MAIS:o expr:b         {: RESULT = new Binaria("+",  a, b, oleft, oright); :}
+             | expr:a MENOS:o expr:b        {: RESULT = new Binaria("-",  a, b, oleft, oright); :}
+             | expr:a VEZES:o expr:b        {: RESULT = new Binaria("*",  a, b, oleft, oright); :}
+             | expr:a DIVIDE:o expr:b       {: RESULT = new Binaria("/",  a, b, oleft, oright); :}
+             | MENOS:o expr:e               {: RESULT = new Unaria("-", e, oleft, oright); :}
+                                            %prec MENOS_UNARIO
+             | NAO:o expr:e                 {: RESULT = new Unaria("!", e, oleft, oright); :}
+             | APAR expr:e FPAR             {: RESULT = e; :}
+             | chamada:c                    {: RESULT = c; :}
+             | ID:n                         {: RESULT = new Variavel(n, nleft, nright); :}
+             | NUM:v                        {: RESULT = new Literal(v, Tipo.INT, vleft, vright); :}
+             | VERDADEIRO:v                 {: RESULT = new Literal(true, Tipo.BOOL, vleft, vright); :}
+             | FALSO:v                      {: RESULT = new Literal(false, Tipo.BOOL, vleft, vright); :} ;
+
+/* ---------------- Chamada de função ----------------
+ * É a gramática da AV2:
+ *   CALL -> ID ( ARGS )    ARGS -> ε | LIST    LIST -> ARG | ARG , LIST    ARG -> ID | CALL
+ * com ARG generalizado para qualquer expressão e LIST escrita com recursão à esquerda. */
+chamada    ::= ID:n APAR args:a FPAR
+               {: RESULT = new Chamada(n, a, nleft, nright); :} ;
+
+args       ::= lista_args:l                 {: RESULT = l; :}
+             | /* vazio */                  {: RESULT = new ArrayList<Expr>(); :} ;
+
+lista_args ::= expr:e
+               {: RESULT = new ArrayList<Expr>(); RESULT.add(e); :}
+             | lista_args:l VIRGULA expr:e
+               {: l.add(e); RESULT = l; :} ;

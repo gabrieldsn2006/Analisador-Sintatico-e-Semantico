@@ -1,0 +1,36 @@
+==============================================================================
+ Arquivo: testes\invalidos\02_sintatico.mini
+==============================================================================
+
+--- Código-fonte -------------------------------------------------------------
+  1 | // Inválido 2: erros sintáticos. A recuperação em ';' e '}' permite achar vários.
+  2 | int x = 10;
+  3 | int y = 20
+  4 | int z = 30;                       // falta ';' na linha anterior
+  5 | se (x > y) {
+  6 |     escreva(x;                    // falta ')'
+  7 | }
+  8 | int = 5;                          // falta o nome da variável
+  9 | int w = soma(x, );                // argumento vazio, como f(x,) na AV2
+ 10 | escreva(soma(x, y)));             // ')' sobrando, como f(x)) na AV2
+ 11 | enquanto (x < y) {
+ 12 |     x = x + 1                     // falta ';' antes de '}'
+ 13 | }
+ 14 | escreva(x + y);
+ 15 | se (x > 0) {                      // falta '}' no fim do arquivo
+ 16 |     escreva(x);
+
+--- Árvore sintática e tabela de símbolos ------------------------------------
+(não exibidas: há erros sintáticos, então a análise semântica não foi feita)
+
+--- Erros --------------------------------------------------------------------
+[linha 4, coluna 1] erro sintático: símbolo inesperado 'int'
+[linha 6, coluna 14] erro sintático: símbolo inesperado ';'
+[linha 8, coluna 5] erro sintático: símbolo inesperado '='
+[linha 9, coluna 17] erro sintático: símbolo inesperado ')'
+[linha 10, coluna 20] erro sintático: símbolo inesperado ')'
+[linha 13, coluna 1] erro sintático: símbolo inesperado '}'
+[linha 17, coluna 1] erro sintático: fim de arquivo inesperado
+
+Resultado: PROGRAMA REJEITADO  (léxicos: 0 | sintáticos: 7 | semânticos: 0)
+

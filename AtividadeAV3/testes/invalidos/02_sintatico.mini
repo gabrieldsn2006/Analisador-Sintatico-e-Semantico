@@ -1,0 +1,16 @@
+// Inválido 2: erros sintáticos. A recuperação em ';' e '}' permite achar vários.
+int x = 10;
+int y = 20
+int z = 30;                       // falta ';' na linha anterior
+se (x > y) {
+    escreva(x;                    // falta ')'
+}
+int = 5;                          // falta o nome da variável
+int w = soma(x, );                // argumento vazio, como f(x,) na AV2
+escreva(soma(x, y)));             // ')' sobrando, como f(x)) na AV2
+enquanto (x < y) {
+    x = x + 1                     // falta ';' antes de '}'
+}
+escreva(x + y);
+se (x > 0) {                      // falta '}' no fim do arquivo
+    escreva(x);

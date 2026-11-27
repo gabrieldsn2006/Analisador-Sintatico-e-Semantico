@@ -1,0 +1,19 @@
+// Válido 2: escopos aninhados e as chamadas de função da AV2
+int x = 2;
+int y = 3;
+int z = 4;
+int r = soma(x, mult(y, z));      // a cadeia soma(x, mult(y,z)) da AV2, agora com tipos
+
+se (par(r)) {
+    int x = r / 2;                // outro x: esconde o x global dentro deste bloco
+    enquanto (x > 0) {
+        int passo = 1;
+        x = x - passo;
+    }
+    escreva(x);
+} senao {
+    bool impar = verdadeiro;
+    escreva(impar);
+}
+
+escreva(soma(mult(x, 10), soma(y, z)));
